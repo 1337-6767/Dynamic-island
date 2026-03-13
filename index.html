@@ -1,0 +1,245 @@
+<!-- ========================================== -->
+<!-- 1. 前置依賴 (如果目標網站已有 Tailwind 和 Lucide 則可省略) -->
+<!-- ========================================== -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<!-- ========================================== -->
+<!-- 2. 靈動島專屬 CSS -->
+<!-- ========================================== -->
+<style>
+    :root {
+        /* 專為靈動島打造的物理阻尼彈簧 */
+        --island-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+    }
+
+    #dynamic-island {
+        position: fixed;
+        bottom: 2.5rem; 
+        left: 50%;
+        transform: translateX(-50%) translateZ(0); 
+        width: 150px; 
+        height: 48px; 
+        border-radius: 24px; 
+        background: rgba(18, 18, 18, 0.85);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 20px 40px -10px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08);
+        transition: width 0.7s var(--island-spring), height 0.7s var(--island-spring), border-radius 0.7s var(--island-spring), border-color 0.4s ease, background 0.4s ease, box-shadow 0.4s ease;
+        will-change: width, height, transform, border-radius;
+        z-index: 9999;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    #dynamic-island:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(40, 40, 40, 0.85);
+    }
+
+    #dynamic-island.is-expanded { 
+        width: 360px; 
+        height: 110px; 
+        border-radius: 32px; 
+        background: rgba(24, 24, 24, 0.95);
+        border-color: rgba(29, 185, 84, 0.4);
+        box-shadow: 0 30px 60px -15px rgba(29, 185, 84, 0.15), 0 0 20px rgba(29, 185, 84, 0.1), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    #island-glow {
+        position: absolute; inset: 0; border-radius: inherit;
+        box-shadow: 0 0 40px 10px rgba(29, 185, 84, 0); opacity: 0; transition: opacity 0.8s ease; z-index: -1; pointer-events: none;
+    }
+    
+    #dynamic-island.is-playing #island-glow {
+        opacity: 1; animation: island-pulse 3s infinite alternate ease-in-out;
+    }
+
+    @keyframes island-pulse {
+        0% { box-shadow: 0 0 30px 5px rgba(29, 185, 84, 0.05); }
+        100% { box-shadow: 0 0 50px 15px rgba(29, 185, 84, 0.2); }
+    }
+
+    #island-collapsed {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+        padding: 0 16px 0 8px; transition: opacity 0.3s ease-out, transform 0.5s var(--island-spring);
+        will-change: opacity, transform; opacity: 1; transform: translateY(0); pointer-events: none;
+    }
+    #dynamic-island.is-expanded #island-collapsed { opacity: 0; transform: translateY(-20px); }
+
+    #island-expanded {
+        position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+        padding: 16px; transition: opacity 0.4s ease 0.2s, transform 0.5s var(--island-spring) 0.1s;
+        will-change: opacity, transform; opacity: 0; transform: translateY(20px); pointer-events: none;
+    }
+    #dynamic-island.is-expanded #island-expanded { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    @keyframes wave { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(1); } }
+    .wave-bar { animation: wave 1.2s ease-in-out infinite; transform-origin: bottom; }
+    
+    @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-spin-slow { animation: spin-slow 5s linear infinite; }
+</style>
+
+<!-- ========================================== -->
+<!-- 3. 靈動島 HTML 結構 (建議放在 <body> 標籤的最底部) -->
+<!-- ========================================== -->
+<!-- 音頻來源 (請將 src 換成你自己的音樂或串流網址) -->
+<audio id="island-bg-audio" src="https://streams.ilovemusic.de/iloveradio17.mp3" crossorigin="anonymous" preload="none"></audio>
+
+<div id="dynamic-island" class="group shadow-2xl font-sans">
+    <div id="island-glow"></div>
+    
+    <!-- 收合狀態 -->
+    <div id="island-collapsed">
+        <div class="flex items-center gap-3">
+            <div class="relative w-8 h-8 rounded-full overflow-hidden border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.8)]">
+                <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=100&auto=format&fit=crop" class="w-full h-full object-cover cover-art-spin animate-spin-slow" style="animation-play-state: paused;" alt="cover">
+                <div class="absolute inset-0 bg-black/10 rounded-full border border-white/5"></div>
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-black rounded-full border border-gray-600 shadow-inner"></div> 
+            </div>
+            <span class="text-white/90 text-sm font-bold tracking-wide">Spotify</span>
+        </div>
+        <div class="flex gap-[3px] h-3.5 items-end">
+            <div class="w-[3px] bg-[#1DB954] rounded-full h-[40%] wave-bar" style="animation-delay: 0.0s"></div>
+            <div class="w-[3px] bg-[#1DB954] rounded-full h-[80%] wave-bar" style="animation-delay: -0.2s"></div>
+            <div class="w-[3px] bg-[#1DB954] rounded-full h-[60%] wave-bar" style="animation-delay: -0.4s"></div>
+            <div class="w-[3px] bg-[#1DB954] rounded-full h-[100%] wave-bar" style="animation-delay: -0.6s"></div>
+        </div>
+    </div>
+
+    <!-- 展開狀態 -->
+    <div id="island-expanded">
+        <div class="flex items-center justify-between w-full mb-3">
+            <div class="flex items-center gap-3">
+                <div class="relative w-12 h-12 rounded-lg overflow-hidden shadow-lg border border-white/10 group-hover:border-[#1DB954]/30 transition-colors duration-500">
+                    <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=200&auto=format&fit=crop" class="w-full h-full object-cover cover-art-spin animate-spin-slow" style="animation-play-state: paused;" alt="Album Cover">
+                </div>
+                <div class="flex flex-col text-left justify-center">
+                    <span class="text-white text-sm font-bold leading-tight truncate w-28 tracking-tight">Lofi Coding</span>
+                    <span class="text-[#B3B3B3] text-xs font-medium leading-tight mt-1">Focus Radio</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1">
+                <button class="text-[#B3B3B3] hover:text-white transition-colors p-2 rounded-full hover:bg-white/10" id="island-prev-btn">
+                    <i data-lucide="skip-back" class="w-4 h-4 fill-current"></i>
+                </button>
+                <button id="island-play-pause-btn" class="w-10 h-10 flex items-center justify-center bg-white text-black hover:scale-105 active:scale-95 transition-all duration-300 rounded-full shadow-lg">
+                    <i data-lucide="play" id="island-play-icon" class="w-5 h-5 fill-current ml-0.5"></i>
+                    <i data-lucide="pause" id="island-pause-icon" class="w-5 h-5 fill-current hidden"></i>
+                    <i data-lucide="loader-2" id="island-loading-icon" class="w-5 h-5 animate-spin hidden text-[#1DB954]"></i>
+                </button>
+                <button class="text-[#B3B3B3] hover:text-white transition-colors p-2 rounded-full hover:bg-white/10" id="island-next-btn">
+                    <i data-lucide="skip-forward" class="w-4 h-4 fill-current"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 音樂進度條 -->
+        <div class="w-full h-1 bg-white/20 rounded-full overflow-hidden flex items-center group/progress">
+            <div id="island-progress" class="h-full bg-white group-hover/progress:bg-[#1DB954] transition-colors w-[0%] relative"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- 4. 靈動島獨立 JavaScript 邏輯 -->
+<!-- ========================================== -->
+<script>
+    // 確保圖標渲染 (如果有載入 Lucide 的話)
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+
+    // 封裝作用域，避免與你其他網頁的變數衝突
+    (function initDynamicIsland() {
+        const island = document.getElementById('dynamic-island');
+        const audio = document.getElementById('island-bg-audio');
+        const playBtn = document.getElementById('island-play-pause-btn');
+        let isExpanded = false, isPlaying = false;
+
+        if (!island || !audio || !playBtn) return;
+
+        // 點擊展開/收合
+        island.addEventListener('click', (e) => {
+            // 點擊按鈕不觸發收合
+            if (e.target.closest('button') || e.target.closest('a')) return; 
+            
+            if (!isExpanded) {
+                isExpanded = true;
+                island.classList.add('is-expanded');
+            } else {
+                isExpanded = false;
+                island.classList.remove('is-expanded');
+            }
+        });
+
+        // 點擊外部自動收合
+        document.addEventListener('click', (e) => {
+            if (isExpanded && !island.contains(e.target)) {
+                isExpanded = false;
+                island.classList.remove('is-expanded');
+            }
+        });
+        
+        // 播放控制與進度條連動
+        audio.addEventListener('waiting', () => {
+            document.getElementById('island-play-icon').classList.add('hidden'); 
+            document.getElementById('island-pause-icon').classList.add('hidden'); 
+            document.getElementById('island-loading-icon').classList.remove('hidden');
+        });
+        
+        audio.addEventListener('playing', () => {
+            document.getElementById('island-loading-icon').classList.add('hidden'); 
+            document.getElementById('island-play-icon').classList.add('hidden'); 
+            document.getElementById('island-pause-icon').classList.remove('hidden');
+            
+            // 啟動唱片與聲波的動畫
+            document.querySelectorAll('.cover-art-spin').forEach(el => el.style.animationPlayState = 'running');
+            document.querySelectorAll('.wave-bar').forEach(el => el.style.animationPlayState = 'running');
+            island.classList.add('is-playing');
+        });
+
+        audio.addEventListener('pause', () => {
+            document.getElementById('island-play-icon').classList.remove('hidden'); 
+            document.getElementById('island-pause-icon').classList.add('hidden'); 
+            document.getElementById('island-loading-icon').classList.add('hidden');
+            
+            // 暫停唱片與聲波的動畫
+            document.querySelectorAll('.cover-art-spin').forEach(el => el.style.animationPlayState = 'paused');
+            document.querySelectorAll('.wave-bar').forEach(el => el.style.animationPlayState = 'paused');
+            island.classList.remove('is-playing');
+        });
+        
+        // 更新進度條
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const percent = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('island-progress').style.width = `${percent}%`;
+            }
+        });
+        
+        // 播放/暫停 按鈕邏輯
+        playBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            if (isPlaying) {
+                audio.pause();
+            } else { 
+                audio.play(); 
+            }
+            isPlaying = !isPlaying;
+        });
+        
+        // 模擬上一首/下一首按鈕動畫反饋 (微互動)
+        ['island-prev-btn', 'island-next-btn'].forEach(id => {
+            const btn = document.getElementById(id);
+            if(btn) {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    btn.style.transform = 'scale(0.8)';
+                    setTimeout(() => btn.style.transform = 'scale(1)', 150);
+                });
+            }
+        });
+    })();
+</script>
